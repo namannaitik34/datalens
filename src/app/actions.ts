@@ -1,6 +1,6 @@
 'use server';
 
-import { auth, db } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import { generateInsights } from '@/ai/flows/generate-insights';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
@@ -34,16 +34,7 @@ export async function generateAndStoreInsights(formData: FormData): Promise<stri
     throw new Error('No file provided.');
   }
   
-  // This auth check is simplified. In a real app, you'd get the user from the session.
-  // With Next.js server actions and Firebase, you'd typically handle auth with cookies or tokens.
-  // For this example, we'll assume an authenticated state can be determined.
-  // A proper implementation would require a library like 'next-firebase-auth-edge'.
-  // We'll proceed with a placeholder `userId`.
-  const userId = auth.currentUser?.uid;
-
-  if (!userId) {
-    throw new Error('User not authenticated.');
-  }
+  const userId = 'anonymous'; // Removed auth dependency
 
   try {
     const fileDataUri = await fileToDataURI(file);

@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import { collection, query, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -11,26 +11,17 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { Analysis } from '@/lib/types';
 import { Eye } from 'lucide-react';
-import { useAuth } from '@/hooks/use-auth';
 
 export default function HistoryPage() {
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
   const [loading, setLoading] = useState(true);
-  const { user } = useAuth();
 
   useEffect(() => {
-    if (!user) {
-      setLoading(false);
-      setAnalyses([]);
-      return;
-    }
-
     const fetchAnalyses = async () => {
       setLoading(true);
       try {
         const q = query(
           collection(db, 'analyses'),
-          where('userId', '==', user.uid),
           orderBy('createdAt', 'desc')
         );
         const querySnapshot = await getDocs(q);
@@ -45,7 +36,7 @@ export default function HistoryPage() {
     };
 
     fetchAnalyses();
-  }, [user]);
+  }, []);
 
   return (
     <div className="container mx-auto py-4">
