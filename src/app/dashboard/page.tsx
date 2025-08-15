@@ -20,7 +20,7 @@ export default function DashboardPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const selectedFile = e.target.files[0];
-      if (selectedFile.type === 'text/csv' || selectedFile.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+      if (selectedFile.type === 'text/csv' || selectedFile.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || selectedFile.type === 'application/vnd.ms-excel') {
         setFile(selectedFile);
       } else {
         toast({
@@ -33,6 +33,17 @@ export default function DashboardPage() {
       }
     }
   };
+  
+  const fileToDataURI = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve(reader.result as string);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,8 +63,12 @@ export default function DashboardPage() {
     });
     
     try {
+      const fileDataUri = await fileToDataURI(file);
+      
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('fileDataUri', fileDataUri);
+      formData.append('fileName', file.name);
+      formData.append('fileType', file.type);
       
       const analysisId = await generateAndStoreInsights(formData);
       
@@ -92,7 +107,7 @@ export default function DashboardPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid w-full items-center gap-1.5">
               <Label htmlFor="file-upload">Data File</Label>
-              <Input id="file-upload" type="file" onChange={handleFileChange} accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+              <Input id="file-upload" type="file" onChange={handleFileChange} accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" />
             </div>
             <Button type="submit" className="w-full" disabled={isUploading || !file}>
               {isUploading ? (
