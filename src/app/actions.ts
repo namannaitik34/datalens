@@ -1,4 +1,3 @@
-
 'use server';
 
 import { generateInsights } from '@/ai/flows/generate-insights';
@@ -51,6 +50,11 @@ export async function generateAndStoreInsights(formData: FormData): Promise<any 
     const insights = await generateInsights({
       data: dataForAI,
     });
+
+    if (!insights || !insights.summary) {
+        throw new Error('The AI failed to generate insights. The data might be in a format it cannot process.');
+    }
+
 
     const analysisResult = {
       fileName: fileName,
