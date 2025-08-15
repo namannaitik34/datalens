@@ -18,17 +18,13 @@ const chartData = [
   { month: "June", desktop: 214, mobile: 140 },
 ];
 
-export default function AnalysisPage({ params }: { params: { id: string } }) {
+export default function AnalysisPage({ params: { id } }: { params: { id: string } }) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Ensure this code runs only on the client
-    if (typeof window === 'undefined') {
-      return;
-    }
-    
-    if (params.id === 'new') {
+    // This code now correctly uses the 'id' which is a simple string.
+    if (id === 'new') {
       const storedResult = localStorage.getItem('analysisResult');
       if (storedResult) {
         const result = JSON.parse(storedResult);
@@ -47,13 +43,13 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
     } else {
        // Load from history in local storage
        const history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
-       const found = history.find((item: Analysis) => item.id === params.id);
+       const found = history.find((item: Analysis) => item.id === id);
        if (found) {
          setAnalysis(found);
        }
     }
     setLoading(false);
-  }, [params]);
+  }, [id]);
   
 
   if (loading) {
