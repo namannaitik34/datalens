@@ -1,9 +1,7 @@
 
 'use server';
 
-import { db } from '@/lib/firebase';
 import { generateInsights } from '@/ai/flows/generate-insights';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import * as xlsx from 'xlsx';
 import Papa from 'papaparse';
 
@@ -21,7 +19,8 @@ function base64ToBuffer(base64: string): ArrayBuffer {
 function parseData(fileBuffer: ArrayBuffer, fileType: string): string {
     if (fileType.includes('csv')) {
         const text = new TextDecoder('utf-8').decode(fileBuffer);
-        return Papa.unparse(Papa.parse(text, { header: true }).data);
+        const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+        return Papa.unparse(parsed.data);
     } else if (fileType.includes('sheet') || fileType.includes('excel')) {
         const workbook = xlsx.read(fileBuffer, { type: 'buffer' });
         const sheetName = workbook.SheetNames[0];
@@ -32,7 +31,7 @@ function parseData(fileBuffer: ArrayBuffer, fileType: string): string {
 }
 
 
-export async function generateAndStoreInsights(formData: FormData): Promise<string | null> {
+export async function generateAndStoreInsights(formData: FormData): Promise<any | null> {
   const fileDataUri = formData.get('fileDataUri') as string;
   const fileName = formData.get('fileName') as string;
   const fileType = formData.get('fileType') as string;
@@ -40,27 +39,26 @@ export async function generateAndStoreInsights(formData: FormData): Promise<stri
   if (!fileDataUri || !fileName || !fileType) {
     throw new Error('Missing file data.');
   }
-  
-  const userId = 'anonymous';
 
   try {
     const base64Data = fileDataUri.split(',')[1];
     const fileBuffer = base64ToBuffer(base64Data);
     const parsedData = parseData(fileBuffer, fileType);
 
+    // Limit the data sent to the AI to avoid timeouts
+    const dataForAI = parsedData.split('\n').slice(0, 200).join('\n');
+
     const insights = await generateInsights({
-      data: parsedData,
+      data: dataForAI,
     });
 
-    const analysisDoc = {
-      userId: userId,
+    const analysisResult = {
       fileName: fileName,
-      createdAt: serverTimestamp(),
+      createdAt: new Date().toISOString(),
       ...insights,
     };
-
-    const docRef = await addDoc(collection(db, 'analyses'), analysisDoc);
-    return docRef.id;
+    
+    return analysisResult;
 
   } catch (error) {
     console.error('Error generating insights:', error);

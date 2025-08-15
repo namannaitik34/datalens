@@ -2,20 +2,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { Analysis } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { format } from 'date-fns';
-import { Badge } from '@/components/ui/badge';
-import { AlertCircle, FileText, BarChart2, TrendingUp, Search, Activity, Target } from 'lucide-react';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart"
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { format, parseISO } from 'date-fns';
+import { AlertCircle, FileText, BarChart2, TrendingUp, Target } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 
 const chartData = [
   { month: "January", desktop: 186, mobile: 80 },
@@ -24,45 +16,40 @@ const chartData = [
   { month: "April", desktop: 73, mobile: 190 },
   { month: "May", desktop: 209, mobile: 130 },
   { month: "June", desktop: 214, mobile: 140 },
-]
-
-const chartConfig = {
-  desktop: {
-    label: "Desktop",
-    color: "hsl(var(--chart-1))",
-  },
-  mobile: {
-    label: "Mobile",
-    color: "hsl(var(--chart-2))",
-  },
-}
+];
 
 export default function AnalysisPage({ params }: { params: { id: string } }) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchAnalysis = async () => {
-      setLoading(true);
-      try {
-        const docRef = doc(db, 'analyses', params.id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setAnalysis({ id: docSnap.id, ...docSnap.data() } as Analysis);
-        } else {
-          console.error('No such document!');
-        }
-      } catch (error) {
-        console.error('Error fetching analysis:', error);
-      } finally {
-        setLoading(false);
+    if (params.id === 'new') {
+      const storedResult = localStorage.getItem('analysisResult');
+      if (storedResult) {
+        const result = JSON.parse(storedResult);
+        const newId = `analysis_${Date.now()}`;
+        const analysisWithId: Analysis = { id: newId, ...result };
+        
+        // Save to history in local storage
+        const history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
+        history.unshift(analysisWithId);
+        localStorage.setItem('analysisHistory', JSON.stringify(history.slice(0, 10))); // Keep last 10
+        
+        setAnalysis(analysisWithId);
+        // Clean up the temporary storage
+        localStorage.removeItem('analysisResult'); 
       }
-    };
-
-    if (params.id) {
-      fetchAnalysis();
+    } else {
+       // Load from history in local storage
+       const history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
+       const found = history.find((item: Analysis) => item.id === params.id);
+       if (found) {
+         setAnalysis(found);
+       }
     }
+    setLoading(false);
   }, [params.id]);
+  
 
   if (loading) {
     return (
@@ -70,19 +57,19 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
         <Skeleton className="h-8 w-1/2" />
         <Skeleton className="h-4 w-1/4" />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-20 w-full" /></CardContent></Card>
-          <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-20 w-full" /></CardContent></Card>
-          <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-20 w-full" /></CardContent></Card>
-          <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-20 w-full" /></CardContent></Card>
-          <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-20 w-full" /></CardContent></Card>
-          <Card><CardHeader><Skeleton className="h-6 w-24" /></CardHeader><CardContent><Skeleton className="h-20 w-full" /></CardContent></Card>
+          {[...Array(5)].map((_, i) => (
+            <Card key={i}>
+              <CardHeader><Skeleton className="h-6 w-24" /></CardHeader>
+              <CardContent><Skeleton className="h-20 w-full" /></CardContent>
+            </Card>
+          ))}
         </div>
       </div>
     );
   }
 
   if (!analysis) {
-    return <div>Analysis not found.</div>;
+    return <div>Analysis not found. It may have expired or was not saved correctly.</div>;
   }
 
   const insightCards = [
@@ -98,7 +85,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
       <div>
         <h1 className="text-3xl font-bold">{analysis.fileName}</h1>
         <p className="text-muted-foreground">
-          Analyzed on {format(analysis.createdAt.toDate(), 'PPP p')}
+          Analyzed on {format(parseISO(analysis.createdAt as string), 'PPP p')}
         </p>
       </div>
 
@@ -114,40 +101,25 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
             </CardContent>
           </Card>
         ))}
-         <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle>Interactive Chart</CardTitle>
-          </CardHeader>
-          <CardContent>
-             <p className="text-sm text-muted-foreground">
-              This is a placeholder for interactive charts which can be generated from your data.
-             </p>
-          </CardContent>
-        </Card>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Data Visualization</CardTitle>
+           <p className="text-sm text-muted-foreground">Example chart visualization. Interactive charts can be built from your data.</p>
         </CardHeader>
-        <CardContent>
-          <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-            <BarChart accessibilityLayer data={chartData}>
-               <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  tickLine={false}
-                  tickMargin={10}
-                  axisLine={false}
-                  tickFormatter={(value) => value.slice(0, 3)}
-                />
+        <CardContent className="h-[350px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData}>
+               <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" />
                 <YAxis />
-                <ChartTooltip content={<ChartTooltipContent />} />
-              <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />
-              <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />
+                <Tooltip />
+                <Legend />
+              <Bar dataKey="desktop" fill="hsl(var(--primary))" />
+              <Bar dataKey="mobile" fill="hsl(var(--secondary))" />
             </BarChart>
-          </ChartContainer>
-          <p className="text-center text-sm text-muted-foreground mt-2">Example chart visualization.</p>
+          </ResponsiveContainer>
         </CardContent>
       </Card>
     </div>

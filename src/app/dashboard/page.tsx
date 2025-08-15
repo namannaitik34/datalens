@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -10,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { generateAndStoreInsights } from '@/app/actions';
 import { UploadCloud, Loader2 } from 'lucide-react';
+import { Analysis } from '@/lib/types';
 
 export default function DashboardPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -70,14 +70,16 @@ export default function DashboardPage() {
       formData.append('fileName', file.name);
       formData.append('fileType', file.type);
       
-      const analysisId = await generateAndStoreInsights(formData);
-      
-      if (analysisId) {
+      const analysisResult = await generateAndStoreInsights(formData);
+
+      if (analysisResult) {
+         // Store result in local storage to be read by the analysis page
+        localStorage.setItem('analysisResult', JSON.stringify(analysisResult));
         toast({
           title: 'Analysis Complete',
           description: 'Your insights are ready.',
         });
-        router.push(`/analysis/${analysisId}`);
+        router.push(`/analysis/new`);
       } else {
         throw new Error('Failed to get analysis ID.');
       }
