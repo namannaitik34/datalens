@@ -28,9 +28,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
       return;
     }
     
-    const { id } = params;
-
-    if (id === 'new') {
+    if (params.id === 'new') {
       const storedResult = localStorage.getItem('analysisResult');
       if (storedResult) {
         const result = JSON.parse(storedResult);
@@ -49,7 +47,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
     } else {
        // Load from history in local storage
        const history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
-       const found = history.find((item: Analysis) => item.id === id);
+       const found = history.find((item: Analysis) => item.id === params.id);
        if (found) {
          setAnalysis(found);
        }
