@@ -5,12 +5,12 @@ import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  projectId: "datalens-mjsjq",
+  appId: "1:824076473297:web:ad65e2c6e51e615761c6f0",
+  storageBucket: "datalens-mjsjq.firebasestorage.app",
+  apiKey: "AIzaSyAymiNDgI2AFYQ6juMlrWixjWUR1lgOohY",
+  authDomain: "datalens-mjsjq.firebaseapp.com",
+  messagingSenderId: "824076473297"
 };
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
