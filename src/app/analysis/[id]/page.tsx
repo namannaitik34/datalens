@@ -21,13 +21,14 @@ const chartData = [
 export default function AnalysisPage({ params }: { params: { id: string } }) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [loading, setLoading] = useState(true);
-  const { id } = params;
 
   useEffect(() => {
     // Ensure this code runs only on the client
     if (typeof window === 'undefined') {
       return;
     }
+    
+    const { id } = params;
 
     if (id === 'new') {
       const storedResult = localStorage.getItem('analysisResult');
@@ -54,7 +55,7 @@ export default function AnalysisPage({ params }: { params: { id: string } }) {
        }
     }
     setLoading(false);
-  }, [id]);
+  }, [params]);
   
 
   if (loading) {
