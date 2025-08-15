@@ -12,12 +12,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateInsightsInputSchema = z.object({
-  fileDataUri: z
-    .string()
-    .describe(
-      'The data file, as a data URI that must include a MIME type and use Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.'
-    ),
-  fileType: z.enum(['csv', 'excel']).describe('The type of the uploaded file.'),
+  data: z.string().describe('The stringified data from a file.'),
 });
 export type GenerateInsightsInput = z.infer<typeof GenerateInsightsInputSchema>;
 
@@ -38,10 +33,10 @@ const prompt = ai.definePrompt({
   name: 'generateInsightsPrompt',
   input: {schema: GenerateInsightsInputSchema},
   output: {schema: GenerateInsightsOutputSchema},
-  prompt: `You are a data analyst expert. Analyze the data from the uploaded file and identify key insights, statistics, trends, anomalies, and KPIs.
+  prompt: `You are a data analyst expert. Analyze the following data and identify key insights, statistics, trends, anomalies, and KPIs.
 
-  Here is the data from the file:
-  {{fileType}}: {{media url=fileDataUri}}
+  Here is the data:
+  {{{data}}}
   
   Present the insights in an easily understandable format.
   `,
